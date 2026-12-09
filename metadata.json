@@ -1,0 +1,6 @@
+{
+  "name": "Smart Waste Segregation Guide",
+  "description": "Help campus residents and housekeeping volunteers look up an item and find the campus-approved disposal route, with uncertainty made clearly visible.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

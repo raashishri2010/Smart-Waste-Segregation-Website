@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "WasteCategory": {
+      "title": "Waste Category",
+      "description": "Campus waste stream definition with bin label, accepted examples, and contamination rules.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "shortLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "binLabel": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "handlingSummary": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "acceptedExamples": { "type": "array" },
+        "avoidExamples": { "type": "array" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "shortLabel",
+        "binLabel",
+        "description",
+        "handlingSummary",
+        "acceptedExamples",
+        "avoidExamples",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "WasteItem": {
+      "title": "Waste Item",
+      "description": "Sample waste item entry with category, bin type, search keywords, disposal instructions, and uncertainty notes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "aliases": { "type": "array" },
+        "category": { "type": "string", "enum": ["wet-waste", "dry-recyclable", "general-landfill", "e-waste-hazardous"] },
+        "binType": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "disposalInstructions": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "specialHandlingNotes": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "confidenceLevel": { "type": "string", "enum": ["sample-unverified", "needs-verification"] },
+        "confidenceLabel": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "sourceNote": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "uncertaintyReason": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "aliases",
+        "category",
+        "binType",
+        "disposalInstructions",
+        "specialHandlingNotes",
+        "confidenceLevel",
+        "confidenceLabel",
+        "sourceNote",
+        "uncertaintyReason",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "BinLocation": {
+      "title": "Campus Bin Location",
+      "description": "Campus waste bin location record with bin name, bin type, building name, floor, exact location, and description.",
+      "type": "object",
+      "properties": {
+        "bin_name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "bin_type": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "building_name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "floor": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "exact_location": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "accepted_categories": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bin_name",
+        "bin_type",
+        "building_name",
+        "floor",
+        "exact_location",
+        "description"
+      ]
+    },
+    "Suggestion": {
+      "title": "Suggested Waste Item",
+      "description": "User-submitted waste item suggestion persisted in Cloud Firestore for later review.",
+      "type": "object",
+      "properties": {
+        "itemName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "status": { "type": "string", "enum": ["pending", "reviewed"] },
+        "submittedAt": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "clientToken": { "type": "string", "minLength": 6, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "itemName",
+        "notes",
+        "status",
+        "submittedAt",
+        "clientToken",
+        "createdAt"
+      ]
+    },
+    "SeedStatus": {
+      "title": "Catalog Seed Sentinel",
+      "description": "One-time initialization lock indicating initial sample waste catalog records are persisted.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "itemCount": { "type": "integer" },
+        "binCount": { "type": "integer" },
+        "seededAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seeded", "itemCount", "binCount", "seededAt"]
+    }
+  },
+  "firestore": {
+    "/waste_categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/WasteCategory" },
+      "description": "Public campus waste stream definitions."
+    },
+    "/waste_items/{itemId}": {
+      "schema": { "$ref": "#/entities/WasteItem" },
+      "description": "Searchable sample waste items with bin types, keywords, and uncertainty notes."
+    },
+    "/bin_locations/{binId}": {
+      "schema": { "$ref": "#/entities/BinLocation" },
+      "description": "Sample campus bin station locations and accepted streams."
+    },
+    "/suggestions/{suggestionId}": {
+      "schema": { "$ref": "#/entities/Suggestion" },
+      "description": "Persistent user-submitted item suggestions awaiting review."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/SeedStatus" },
+      "description": "One-time catalog seed lock document."
+    }
+  }
+}

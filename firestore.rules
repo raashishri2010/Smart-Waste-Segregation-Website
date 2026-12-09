@@ -1,0 +1,227 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'ishitashrivastava003@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isCatalogUnseeded() {
+      return !exists(/databases/$(database)/documents/meta/catalog_seeded);
+    }
+
+    function isValidStringList(listVal, maxItems) {
+      return listVal is list
+        && listVal.size() <= maxItems
+        && (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidWasteCategory(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'shortLabel', 'binLabel', 'description',
+          'handlingSummary', 'acceptedExamples', 'avoidExamples',
+          'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'shortLabel', 'binLabel', 'description',
+          'handlingSummary', 'acceptedExamples', 'avoidExamples',
+          'visibility', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.shortLabel is string && data.shortLabel.size() >= 2 && data.shortLabel.size() <= 60
+        && data.binLabel is string && data.binLabel.size() >= 2 && data.binLabel.size() <= 80
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 400
+        && data.handlingSummary is string && data.handlingSummary.size() >= 5 && data.handlingSummary.size() <= 400
+        && isValidStringList(data.acceptedExamples, 15)
+        && isValidStringList(data.avoidExamples, 15)
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWasteItem(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'aliases', 'category', 'binType',
+          'disposalInstructions', 'specialHandlingNotes',
+          'confidenceLevel', 'confidenceLabel', 'sourceNote',
+          'uncertaintyReason', 'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'aliases', 'category', 'binType',
+          'disposalInstructions', 'specialHandlingNotes',
+          'confidenceLevel', 'confidenceLabel', 'sourceNote',
+          'uncertaintyReason', 'visibility', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && isValidStringList(data.aliases, 15)
+        && data.category in ['wet-waste', 'dry-recyclable', 'general-landfill', 'e-waste-hazardous']
+        && data.binType is string && data.binType.size() >= 2 && data.binType.size() <= 80
+        && data.disposalInstructions is string && data.disposalInstructions.size() >= 5 && data.disposalInstructions.size() <= 600
+        && data.specialHandlingNotes is string && data.specialHandlingNotes.size() >= 5 && data.specialHandlingNotes.size() <= 600
+        && data.confidenceLevel in ['sample-unverified', 'needs-verification']
+        && data.confidenceLabel is string && data.confidenceLabel.size() >= 2 && data.confidenceLabel.size() <= 100
+        && data.sourceNote is string && data.sourceNote.size() >= 2 && data.sourceNote.size() <= 160
+        && data.uncertaintyReason is string && data.uncertaintyReason.size() >= 5 && data.uncertaintyReason.size() <= 600
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBinLocation(data) {
+      return data.keys().hasAll([
+          'bin_name', 'bin_type', 'building_name', 'floor',
+          'exact_location', 'description', 'accepted_categories', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'bin_name', 'bin_type', 'building_name', 'floor',
+          'exact_location', 'description', 'accepted_categories', 'createdAt'
+        ])
+        && data.bin_name is string && data.bin_name.size() >= 2 && data.bin_name.size() <= 120
+        && data.bin_type is string && data.bin_type.size() >= 2 && data.bin_type.size() <= 100
+        && data.building_name is string && data.building_name.size() >= 2 && data.building_name.size() <= 120
+        && data.floor is string && data.floor.size() >= 1 && data.floor.size() <= 60
+        && data.exact_location is string && data.exact_location.size() >= 2 && data.exact_location.size() <= 200
+        && data.description is string && data.description.size() <= 400
+        && isValidStringList(data.accepted_categories, 6)
+        && data.accepted_categories.size() >= 1
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSuggestion(data) {
+      return data.keys().hasAll([
+          'itemName', 'notes', 'status', 'submittedAt', 'clientToken', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'itemName', 'notes', 'status', 'submittedAt', 'clientToken', 'createdAt'
+        ])
+        && data.itemName is string && data.itemName.size() >= 2 && data.itemName.size() <= 120
+        && data.notes is string && data.notes.size() <= 600
+        && data.status in ['pending', 'reviewed']
+        && data.submittedAt is string && data.submittedAt.size() >= 2 && data.submittedAt.size() <= 40
+        && data.clientToken is string && data.clientToken.size() >= 6 && data.clientToken.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSeedStatus(data) {
+      return data.keys().hasAll(['seeded', 'itemCount', 'binCount', 'seededAt'])
+        && data.keys().hasOnly(['seeded', 'itemCount', 'binCount', 'seededAt'])
+        && data.seeded == true
+        && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 500
+        && data.binCount is int && data.binCount >= 1 && data.binCount <= 100
+        && data.seededAt is timestamp;
+    }
+
+    // Startup connectivity check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // One-time seed lock document
+    match /meta/{docId} {
+      allow get: if isValidId(docId);
+      allow create: if docId == 'catalog_seeded'
+        && isCatalogUnseeded()
+        && isValidSeedStatus(incoming())
+        && incoming().seededAt == request.time;
+      allow update, delete: if isAdmin() && isValidId(docId);
+    }
+
+    // Public waste categories
+    match /waste_categories/{categoryId} {
+      allow get: if isValidId(categoryId) && existing().visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isValidId(categoryId)
+        && isValidWasteCategory(incoming())
+        && incoming().id == categoryId
+        && incoming().createdAt == request.time
+        && (isCatalogUnseeded() || isAdmin());
+      allow update: if isAdmin()
+        && isValidId(categoryId)
+        && isValidWasteCategory(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'shortLabel', 'binLabel', 'description',
+          'handlingSummary', 'acceptedExamples', 'avoidExamples'
+        ]);
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    // Public waste items catalog
+    match /waste_items/{itemId} {
+      allow get: if isValidId(itemId) && existing().visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isValidId(itemId)
+        && isValidWasteItem(incoming())
+        && incoming().id == itemId
+        && incoming().createdAt == request.time
+        && (isCatalogUnseeded() || isAdmin());
+      allow update: if isAdmin()
+        && isValidId(itemId)
+        && isValidWasteItem(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'aliases', 'category', 'binType', 'disposalInstructions',
+          'specialHandlingNotes', 'confidenceLevel', 'confidenceLabel',
+          'sourceNote', 'uncertaintyReason'
+        ]);
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    // Campus bin locations (supports both console-entered 6-field docs and app-created docs)
+    match /bin_locations/{binId} {
+      allow get: if isValidId(binId) && existing().bin_name >= '';
+      allow list: if resource.data.bin_name >= '';
+      allow create: if isValidId(binId)
+        && isValidBinLocation(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if isAdmin()
+        && isValidId(binId)
+        && isValidBinLocation(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'bin_name', 'bin_type', 'building_name', 'floor',
+          'exact_location', 'description', 'accepted_categories'
+        ]);
+      allow delete: if isAdmin() && isValidId(binId);
+    }
+
+    // Persistent community suggestions
+    match /suggestions/{suggestionId} {
+      allow get: if isValidId(suggestionId) && existing().status in ['pending', 'reviewed'];
+      allow list: if resource.data.status in ['pending', 'reviewed'];
+      allow create: if isValidId(suggestionId)
+        && isValidSuggestion(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(suggestionId)
+        && isValidSuggestion(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes']);
+      allow delete: if isAdmin() && isValidId(suggestionId);
+    }
+  }
+}
