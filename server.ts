@@ -18,7 +18,7 @@ import {
 import { askWasteAssistant } from './server/geminiService.ts';
 import type { AssistantChatMessage, WasteCategoryId } from './src/types/waste.ts';
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 async function startServer() {
   const app = express();
